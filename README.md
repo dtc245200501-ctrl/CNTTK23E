@@ -1,25 +1,24 @@
-# Bài 3 – SignalR
+# Bài kiểm tra số 2 — Mã đề 07
 
-## Bước 7: Ba thí nghiệm lỗi
+**Sinh viên:** Dương Văn Thịnh  
+**Mã sinh viên:** dtc245200501
 
-### Thí nghiệm 1: Máy chủ chưa chạy
+Giải pháp gồm `Client`, dịch vụ gRPC `Server`, worker `Worker` và hợp đồng dùng chung tại `Contracts/library_transfer.proto`. RabbitMQ mặc định kết nối `localhost` với thông tin đăng nhập mặc định.
 
-- **Thực hiện:** Tắt máy chủ Ping.Api, sau đó chạy Ping.Client.
-- **Kết quả:** Xuất hiện lỗi `HttpRequestException`, `Connection refused (localhost:5200)`.
-- **Giải thích:** `StartAsync` ném lỗi ngay khi không thể kết nối đến máy chủ. `WithAutomaticReconnect` chỉ hỗ trợ kết nối đã được mở, không tự khắc phục lần kết nối ban đầu thất bại.
+Máy cần có .NET 10 SDK và RabbitMQ trên localhost. Từ thư mục chứa solution, chạy:
 
-### Thí nghiệm 2: Sai đường dẫn Hub
+    dotnet restore Test02Starter.slnx
+    dotnet build Test02Starter.slnx --no-restore
 
-- **Thực hiện:** Sửa đường dẫn trong `WithUrl` thành `/hub/ping` (thiếu chữ s).
-- **Kết quả:** Xuất hiện lỗi `404 Not Found`.
-- **Giải thích:** Lỗi xảy ra ở bước negotiate. Đường dẫn trong `WithUrl` phải khớp với đường dẫn `MapHub` ở máy chủ.
+Khởi động worker và dịch vụ trong hai terminal riêng:
 
-### Thí nghiệm 3: Sai tên thông điệp
+    dotnet run --project Worker
+    dotnet run --project Server
 
-- **Thực hiện:** Sửa tên thông điệp trong `On("EchoResponse")` thành `On("EchoRespone")`.
-- **Kết quả:** Không có lỗi ngoại lệ nhưng không xuất hiện dòng `[Echo]`.
-- **Giải thích:** Tên thông điệp không khớp giữa hai phía nên máy khách không nhận được phản hồi. Khi không nhận được thông điệp, cần kiểm tra tên ở cả máy chủ và máy khách.
+Gọi từ terminal thứ ba:
 
-## Kết luận
+    dotnet run --project Client -- BOOK-001 3
 
-Qua ba thí nghiệm, em hiểu rằng cần kiểm tra trạng thái máy chủ, đường dẫn Hub và tên thông điệp khi xử lý lỗi kết nối SignalR.
+Client đặt deadline 3 giây; server từ chối mã đầu sách trống hoặc số bản nhỏ hơn 1 trước khi gửi. Phiếu được gửi qua default exchange vào `library.transfers`; worker in phiếu sau đó ack, và từ chối JSON lỗi với `requeue=false`.
+
+NuGet sử dụng thư mục `offline-feed` đi kèm.
